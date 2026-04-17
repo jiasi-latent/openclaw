@@ -330,3 +330,46 @@ Paragraph after`;
     expect(result.text).not.toContain("\n\n\n");
   });
 });
+
+describe("loose list items with multiple paragraphs", () => {
+  it("separates consecutive paragraphs inside the same bullet item with a blank line", () => {
+    const input = `- first para
+
+  second para in same item
+
+- next item`;
+    const result = markdownToIR(input);
+
+    // Paragraphs inside the same list item must not be glued together.
+    expect(result.text).not.toContain("first parasecond para");
+    expect(result.text).toContain("first para\n\nsecond para in same item");
+    // And the next item should still appear on its own line.
+    expect(result.text).toContain("• next item");
+    expect(result.text).not.toContain("\n\n\n");
+  });
+
+  it("separates consecutive paragraphs inside the same ordered item", () => {
+    const input = `1. first para
+
+   second para in same item
+
+2. next item`;
+    const result = markdownToIR(input);
+
+    expect(result.text).not.toContain("first parasecond para");
+    expect(result.text).toContain("first para\n\nsecond para in same item");
+    expect(result.text).toContain("2. next item");
+    expect(result.text).not.toContain("\n\n\n");
+  });
+
+  it("keeps single-paragraph loose list items on adjacent lines", () => {
+    // Loose list (blank line between items) but each item has a single paragraph.
+    const input = `- a
+
+- b`;
+    const result = markdownToIR(input);
+
+    // Behavior should match tight lists for simple single-paragraph loose items.
+    expect(result.text).toBe("• a\n• b");
+  });
+});
