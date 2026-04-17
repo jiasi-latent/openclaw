@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { OpenClawConfig } from "../../config/config.js";
 import { normalizeIMessageMessagingTarget } from "./normalize/imessage.js";
 import { looksLikeSignalTargetId, normalizeSignalMessagingTarget } from "./normalize/signal.js";
+import { normalizeTelegramMessagingTarget } from "./normalize/telegram.js";
 import { normalizeSignalAccountInput } from "./onboarding/signal.js";
 import { telegramOutbound } from "./outbound/telegram.js";
 import { whatsappOutbound } from "./outbound/whatsapp.js";
@@ -50,6 +51,28 @@ describe("signal target normalization", () => {
   it("rejects invalid uuid prefixes", () => {
     expect(looksLikeSignalTargetId("uuid:")).toBe(false);
     expect(looksLikeSignalTargetId("uuid:not-a-uuid")).toBe(false);
+  });
+});
+
+describe("telegram target normalization", () => {
+  it("normalizes lowercase prefixes", () => {
+    expect(normalizeTelegramMessagingTarget("telegram:5232990709")).toBe("telegram:5232990709");
+    expect(normalizeTelegramMessagingTarget("tg:5232990709")).toBe("telegram:5232990709");
+  });
+
+  it("strips prefixes case-insensitively without doubling", () => {
+    // Regression: previously returned "telegram:telegram:5232990709" because
+    // startsWith("telegram:") was case-sensitive while looksLikeTelegramTargetId
+    // recognizes prefixes case-insensitively.
+    expect(normalizeTelegramMessagingTarget("TELEGRAM:5232990709")).toBe("telegram:5232990709");
+    expect(normalizeTelegramMessagingTarget("Telegram:5232990709")).toBe("telegram:5232990709");
+    expect(normalizeTelegramMessagingTarget("TG:5232990709")).toBe("telegram:5232990709");
+    expect(normalizeTelegramMessagingTarget("Tg:5232990709")).toBe("telegram:5232990709");
+  });
+
+  it("converts t.me links to @username form", () => {
+    expect(normalizeTelegramMessagingTarget("https://t.me/someuser")).toBe("telegram:@someuser");
+    expect(normalizeTelegramMessagingTarget("t.me/SomeUser")).toBe("telegram:@someuser");
   });
 });
 
