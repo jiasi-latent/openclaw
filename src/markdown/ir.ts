@@ -22,6 +22,7 @@ type MarkdownToken = {
   children?: MarkdownToken[];
   attrs?: [string, string][];
   attrGet?: (name: string) => string | null;
+  hidden?: boolean;
 };
 
 export type MarkdownStyle =
@@ -224,13 +225,19 @@ function closeStyle(state: RenderState, style: MarkdownStyle) {
   }
 }
 
-function appendParagraphSeparator(state: RenderState) {
-  if (state.env.listStack.length > 0) {
-    return;
-  }
+function appendParagraphSeparator(state: RenderState, hidden = false) {
   if (state.table) {
     return;
   } // Don't add paragraph separators inside tables
+  if (state.env.listStack.length > 0) {
+    // Inside a list item, tight-list paragraph tokens are hidden and must not
+    // add separation (tight items rely on list_item_close for `\n`). But loose
+    // lists expose real paragraph tokens and need separation between paragraphs
+    // within the same item; list_item_close trims any trailing separator.
+    if (hidden) {
+      return;
+    }
+  }
   state.text += "\n\n";
 }
 
@@ -577,7 +584,7 @@ function renderTokens(tokens: MarkdownToken[], state: RenderState): void {
         appendText(state, "\n");
         break;
       case "paragraph_close":
-        appendParagraphSeparator(state);
+        appendParagraphSeparator(state, token.hidden);
         break;
       case "heading_open":
         if (state.headingStyle === "bold") {
@@ -631,8 +638,12 @@ function renderTokens(tokens: MarkdownToken[], state: RenderState): void {
         appendListPrefix(state);
         break;
       case "list_item_close":
-        // Avoid double newlines (nested list's last item already added newline)
-        if (!state.text.endsWith("\n")) {
+        // Loose list items end with a trailing paragraph separator ("\n\n");
+        // collapse it to a single "\n" so items stay on adjacent lines.
+        // Tight items and items ending in a nested list already end with "\n".
+        if (state.text.endsWith("\n\n")) {
+          state.text = state.text.slice(0, -1);
+        } else if (!state.text.endsWith("\n")) {
           state.text += "\n";
         }
         break;
