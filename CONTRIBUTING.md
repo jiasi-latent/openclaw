@@ -82,7 +82,7 @@ Please include in your PR:
 
 AI PRs are first-class citizens here. We just want transparency so reviewers know what to look for.
 
-## Current Focus & Roadmap 🗺
+## Current Focus & Roadmap 🗺️
 
 We are currently prioritizing:
 
