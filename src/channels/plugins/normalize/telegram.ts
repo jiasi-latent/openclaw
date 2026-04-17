@@ -3,12 +3,10 @@ export function normalizeTelegramMessagingTarget(raw: string): string | undefine
   if (!trimmed) {
     return undefined;
   }
-  let normalized = trimmed;
-  if (normalized.startsWith("telegram:")) {
-    normalized = normalized.slice("telegram:".length).trim();
-  } else if (normalized.startsWith("tg:")) {
-    normalized = normalized.slice("tg:".length).trim();
-  }
+  // Strip case-insensitively so inputs like "TELEGRAM:123" or "Tg:123" do not end up
+  // with a doubled prefix after we re-prepend "telegram:" below. Keeps this function in
+  // sync with looksLikeTelegramTargetId and stripTelegramInternalPrefixes.
+  let normalized = trimmed.replace(/^(telegram|tg):/i, "").trim();
   if (!normalized) {
     return undefined;
   }
