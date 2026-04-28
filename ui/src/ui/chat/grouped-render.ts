@@ -18,6 +18,73 @@ type ImageBlock = {
   alt?: string;
 };
 
+const CODE_COPY_RESET_MS = 1500;
+
+function resolveCodeCopyText(button: HTMLButtonElement): string {
+  const block = button.closest(".chat-code-block");
+  const code = block?.querySelector("pre code");
+  return code?.textContent ?? "";
+}
+
+function setCodeCopyState(button: HTMLButtonElement, copied: boolean) {
+  if (copied) {
+    button.dataset.copied = "1";
+    button.textContent = "Copied";
+    button.setAttribute("aria-label", "Copied");
+    button.title = "Copied";
+  } else {
+    delete button.dataset.copied;
+    button.textContent = "Copy";
+    button.setAttribute("aria-label", "Copy code");
+    button.title = "Copy code";
+  }
+}
+
+async function handleChatTextClick(event: Event) {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+  const button = target.closest(".chat-code-copy-btn");
+  if (!(button instanceof HTMLButtonElement)) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (button.dataset.copying === "1") {
+    return;
+  }
+
+  const text = resolveCodeCopyText(button);
+  if (!text) {
+    return;
+  }
+
+  button.dataset.copying = "1";
+  button.disabled = true;
+  try {
+    await navigator.clipboard.writeText(text);
+    if (!button.isConnected) {
+      return;
+    }
+    setCodeCopyState(button, true);
+    window.setTimeout(() => {
+      if (button.isConnected) {
+        setCodeCopyState(button, false);
+      }
+    }, CODE_COPY_RESET_MS);
+  } catch {
+    // Clipboard writes can fail in insecure contexts or denied permissions.
+  } finally {
+    if (button.isConnected) {
+      delete button.dataset.copying;
+      button.disabled = false;
+    }
+  }
+}
+
 function extractImages(message: unknown): ImageBlock[] {
   const m = message as Record<string, unknown>;
   const content = m.content;
@@ -273,7 +340,13 @@ function renderGroupedMessage(
       }
       ${
         markdown
-          ? html`<div class="chat-text" dir="${detectTextDirection(markdown)}">${unsafeHTML(toSanitizedMarkdownHtml(markdown))}</div>`
+          ? html`<div
+              class="chat-text"
+              dir="${detectTextDirection(markdown)}"
+              @click=${handleChatTextClick}
+            >
+              ${unsafeHTML(toSanitizedMarkdownHtml(markdown))}
+            </div>`
           : nothing
       }
       ${toolCards.map((card) => renderToolCardSidebar(card, onOpenSidebar))}
