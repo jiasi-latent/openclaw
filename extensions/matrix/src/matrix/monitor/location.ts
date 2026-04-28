@@ -17,6 +17,14 @@ type GeoUriParams = {
   accuracy?: number;
 };
 
+function safeDecodeURIComponent(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
 function parseGeoUri(value: string): GeoUriParams | null {
   const trimmed = value.trim();
   if (!trimmed) {
@@ -51,7 +59,15 @@ function parseGeoUri(value: string): GeoUriParams | null {
       continue;
     }
     const valuePart = rawValue.trim();
-    params.set(key, valuePart ? decodeURIComponent(valuePart) : "");
+    if (!valuePart) {
+      params.set(key, "");
+      continue;
+    }
+    const decodedValue = safeDecodeURIComponent(valuePart);
+    if (decodedValue === null) {
+      return null;
+    }
+    params.set(key, decodedValue);
   }
 
   const accuracyRaw = params.get("u");
