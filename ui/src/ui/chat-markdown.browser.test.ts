@@ -19,7 +19,6 @@ describe("chat markdown rendering", () => {
     });
 
     app.connected = true;
-    app.hasEverConnected = true;
     app.chatMessages = [
       {
         role: "assistant",
