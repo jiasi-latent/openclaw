@@ -11,9 +11,11 @@ const allowedTags = [
   "a",
   "b",
   "blockquote",
+  "button",
   "br",
   "code",
   "del",
+  "div",
   "em",
   "h1",
   "h2",
@@ -26,6 +28,7 @@ const allowedTags = [
   "p",
   "pre",
   "strong",
+  "span",
   "table",
   "tbody",
   "td",
@@ -36,7 +39,18 @@ const allowedTags = [
   "img",
 ];
 
-const allowedAttrs = ["class", "href", "rel", "target", "title", "start", "src", "alt"];
+const allowedAttrs = [
+  "aria-label",
+  "class",
+  "href",
+  "rel",
+  "target",
+  "title",
+  "type",
+  "start",
+  "src",
+  "alt",
+];
 const sanitizeOptions = {
   ALLOWED_TAGS: allowedTags,
   ALLOWED_ATTR: allowedAttrs,
@@ -131,6 +145,17 @@ export function toSanitizedMarkdownHtml(markdown: string): string {
 // pages) as formatted output is confusing UX (#13937).
 const htmlEscapeRenderer = new marked.Renderer();
 htmlEscapeRenderer.html = ({ text }: { text: string }) => escapeHtml(text);
+htmlEscapeRenderer.code = ({ text, lang }: { text: string; lang?: string }) => {
+  const languageClass = lang?.trim() ? ` class="language-${escapeHtml(lang.trim())}"` : "";
+  return [
+    '<div class="chat-code-block">',
+    '<button class="chat-code-copy-btn" type="button" title="Copy code" aria-label="Copy code">',
+    '<span aria-hidden="true">Copy</span>',
+    "</button>",
+    `<pre><code${languageClass}>${escapeHtml(text)}</code></pre>`,
+    "</div>",
+  ].join("");
+};
 
 function escapeHtml(value: string): string {
   return value

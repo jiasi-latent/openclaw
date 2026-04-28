@@ -29,6 +29,13 @@ describe("toSanitizedMarkdownHtml", () => {
     expect(html).toContain("console.log(1)");
   });
 
+  it("adds a copy control to fenced code blocks", () => {
+    const html = toSanitizedMarkdownHtml(["```bash", "echo hello", "```"].join("\n"));
+    expect(html).toContain('class="chat-code-block"');
+    expect(html).toContain('class="chat-code-copy-btn"');
+    expect(html).toContain('aria-label="Copy code"');
+  });
+
   it("preserves img tags with src and alt from markdown images (#15437)", () => {
     const html = toSanitizedMarkdownHtml("![Alt text](https://example.com/image.png)");
     expect(html).toContain("<img");
