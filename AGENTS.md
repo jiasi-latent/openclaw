@@ -215,3 +215,16 @@
 - Post-check for each release:
   - per-plugin: `npm view @openclaw/<name> version --userconfig "$(mktemp)"` should be `2026.2.15`
   - core guard: `npm view openclaw version --userconfig "$(mktemp)"` should stay at previous version unless explicitly requested.
+
+## Cursor Cloud specific instructions
+
+- **Runtime:** Node 22+ and pnpm 10.23.0 are pre-installed. No extra version management needed.
+- **Dependencies:** `pnpm install` is the only dependency step (runs automatically on VM startup).
+- **Tests:** The full `pnpm test` suite runs multiple Vitest groups in parallel using `vmForks` pool, which requires ~8 GB+ heap per worker. On Cursor Cloud VMs (15 GB RAM), use `OPENCLAW_TEST_VM_FORKS=0 OPENCLAW_TEST_PROFILE=serial pnpm test` to avoid OOM crashes. All 658 test files (5697 tests) pass with this configuration.
+- **Lint/type-check:** `pnpm check` (runs `oxfmt --check`, `tsgo`, and `oxlint --type-aware`). No issues on a clean `main`.
+- **Build:** `pnpm build` produces output in `dist/`. Build auto-runs `canvas:a2ui:bundle`, `tsdown`, plugin SDK DTS generation, and post-build copy scripts.
+- **Gateway dev:** `pnpm gateway:dev` starts the gateway on `ws://127.0.0.1:19001` with channels skipped (`OPENCLAW_SKIP_CHANNELS=1`). The Control UI is served at `http://127.0.0.1:19001`.
+- **CLI dev:** `pnpm openclaw <subcommand>` runs CLI commands in dev mode (uses `tsx` under the hood, no build needed).
+- **Interactive prompts:** Several CLI commands (`doctor`, `configure`, `setup`) are interactive. Avoid running them in non-interactive contexts or pipe input carefully.
+- **No external databases required:** All persistence uses embedded SQLite.
+- **Bun is optional:** Not pre-installed on Cloud VMs; all commands work with Node + pnpm.
