@@ -48,4 +48,17 @@ describe("toSanitizedMarkdownHtml", () => {
     expect(html).not.toContain("javascript:");
     expect(html).not.toContain("src=");
   });
+
+  it("preserves all six heading levels (h1-h6)", () => {
+    // Regression: previously h5/h6 were stripped by the sanitizer because
+    // they were missing from the ALLOWED_TAGS list, so `##### H5` and
+    // `###### H6` collapsed into bare inline text in chat bubbles.
+    const html = toSanitizedMarkdownHtml(
+      ["# H1", "## H2", "### H3", "#### H4", "##### H5", "###### H6"].join("\n"),
+    );
+    for (const tag of ["h1", "h2", "h3", "h4", "h5", "h6"]) {
+      expect(html).toContain(`<${tag}>`);
+      expect(html).toContain(`</${tag}>`);
+    }
+  });
 });
